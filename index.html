@@ -406,12 +406,52 @@ const CLOUD=!!(SB_URL&&SB_KEY), SB_KEYS=["sub2","hubs","core","members","message
 const SBH={apikey:SB_KEY,"Content-Type":"application/json"};
 async function authCall(body,grant){const r=await fetch(SB_URL+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:SBH,body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
 async function refreshTok(){try{const j=await authCall({refresh_token:REFRESH},"refresh_token");TOKEN=j.access_token;REFRESH=j.refresh_token;return true}catch(e){return false}}
-async function rpc(name,args,retry=true){
-  const h={...SBH};if(TOKEN)h.Authorization="Bearer "+TOKEN;
-  const r=await fetch(SB_URL+"/rest/v1/rpc/"+name,{method:"POST",headers:h,body:JSON.stringify(args)});
-  if((r.status===401||r.status===403)&&REFRESH&&retry){if(await refreshTok())return rpc(name,args,false)}
-  if(!r.ok)throw new Error(r.status);
-  const t=await r.text();return t?JSON.parse(t):null}
+async function rpc(name, args, retry = true) {
+  const h = { ...SBH };
+
+  if (TOKEN) h.Authorization = "Bearer " + TOKEN;
+
+  let r;
+
+  try {
+    r = await fetch(
+      SB_URL + "/rest/v1/rpc/" + name,
+      {
+        method: "POST",
+        headers: h,
+        body: JSON.stringify(args)
+      }
+    );
+  } catch (e) {
+    console.error("Supabase Network Error:", e);
+    throw new Error("Network connection failed: " + e.message);
+  }
+
+  if (
+    (r.status === 401 || r.status === 403) &&
+    REFRESH && retry
+  ) {
+    if (await refreshTok()) {
+      return rpc(name, args, false);
+    }
+  }
+
+  const body = await r.text();
+
+  if (!r.ok) {
+    console.error("Supabase RPC Error:", {
+      function: name,
+      status: r.status,
+      response: body
+    });
+
+    throw new Error(
+      "RPC " + name + " failed (" + r.status + "): " + body
+    );
+  }
+
+  return body ? JSON.parse(body) : null;
+}
 function signOutClear(){role=null;PW="";TOKEN="";REFRESH="";subEdit=null;memEdit=null;coreEdit=null;loaded=false}
 const mem={};let curPage="home";
 const IDBN="wafd_cache";
@@ -441,7 +481,10 @@ async function syncCloud(rerender=true){
     SB_KEYS.forEach(k=>{if(!seen[k])mem[k]=[]});
     loaded=true;toast("");cacheSet(JSON.parse(JSON.stringify(mem)));
     if(rerender)show(curPage);
-  }catch(e){toast("Could not load data. Check your connection.")}
+  }catch(e){
+    console.error("Data Loading Error:", e);
+    toast("Database Error: " + e.message);
+  }
 }
 
 
