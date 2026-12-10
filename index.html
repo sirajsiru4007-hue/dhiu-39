@@ -347,6 +347,42 @@ header.liquid-header.scrolled .liquid-nav .liquid-item.on{
 .sub-av.ph{display:flex;align-items:center;justify-content:center;color:var(--mut);font:700 16px "Trebuchet MS",sans-serif}
 .editrow input[type=file]{margin-top:6px;font-size:12px}
 
+
+/* ---- RESULTS BOARD ---- */
+.result-intro{margin:8px 0 20px;color:var(--mut)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:18px 0 30px}
+.student-rank{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 10px;text-align:center;min-width:0}
+.student-rank.first{border:2px solid #d6a32a;transform:translateY(-10px)}
+.student-rank .medal{font-size:28px;display:block}
+.student-rank h3{font-size:16px;margin:8px 0 2px;overflow-wrap:anywhere}
+.student-rank p{font-size:12px;color:var(--mut);margin:0 auto}
+.student-rank strong{display:block;font-size:24px;margin-top:8px}
+.rank-number{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--accent)}
+.hub-podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-areas:"second first third" "fourth fourth fourth";gap:12px;align-items:stretch;margin:18px 0 28px}
+.hub-rank{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 12px;text-align:center;min-width:0}
+.hub-rank.first{grid-area:first;border:2px solid #d6a32a;box-shadow:0 10px 28px rgba(0,0,0,.08)}
+.hub-rank.second{grid-area:second}
+.hub-rank.third{grid-area:third}
+.hub-rank.fourth{grid-area:fourth;max-width:65%;width:100%;justify-self:center}
+.hub-rank .cup{font-size:25px}
+.hub-rank h3{font-size:16px;margin:7px 0;overflow-wrap:anywhere}
+.hub-rank strong{font-size:22px}
+.result-section{margin:28px 0}
+.result-section h3{font-size:20px;margin:0 0 12px}
+.club-rank-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.club-rank{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.club-rank b{overflow-wrap:anywhere}
+.club-rank strong{white-space:nowrap;color:var(--accent)}
+.result-form{max-width:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:18px 0}
+.result-form .form{margin:0}
+.result-table td{vertical-align:middle}
+.result-points{font-weight:800;color:var(--accent);white-space:nowrap}
+@media(max-width:560px){
+ .podium{gap:6px}.student-rank{padding:12px 5px}.student-rank h3{font-size:13px}.student-rank strong{font-size:19px}
+ .hub-podium{gap:6px}.hub-rank{padding:12px 6px}.hub-rank h3{font-size:12px}.hub-rank strong{font-size:18px}
+ .hub-rank.fourth{max-width:85%}
+}
+\n
 </style>
 </head>
 <body class="locked">
@@ -372,6 +408,9 @@ header.liquid-header.scrolled .liquid-nav .liquid-item.on{
       </a>
       <a class="liquid-item" data-p="message" href="#message" aria-label="Messages">
         <span class="liquid-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H9l-5 3zM8 9h8M8 12.5h5"/></svg></span><span>MESSAGES</span>
+      </a>
+      <a class="liquid-item" data-p="results" href="#results" aria-label="Results">
+        <span class="liquid-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8V9m4 6V4"/></svg></span><span>RESULT</span>
       </a>
     </nav>
   </div>
@@ -400,6 +439,7 @@ header.liquid-header.scrolled .liquid-nav .liquid-item.on{
 
 <section class="page" id="sub"><div id="subBox"></div></section>
 <section class="page" id="members"><div id="memBox"></div></section>
+<section class="page" id="results"><div id="resultsBox"></div></section>
 </main>
 
 <script>
@@ -411,7 +451,7 @@ function toast(t){let d=document.getElementById("toast");if(!d){d=document.creat
 let role=null;
 const SB_URL="https://ltopqkvzkqfuvzhqhrys.supabase.co", SB_KEY="sb_publishable_e6MPC5_UZT7mFG4QnG4P8w_V6T2g_Vh";
 let PW="",TOKEN="",REFRESH="";
-const CLOUD=!!(SB_URL&&SB_KEY), SB_KEYS=["sub2","hubs","core","members","messages"];
+const CLOUD=!!(SB_URL&&SB_KEY), SB_KEYS=["sub2","hubs","core","members","messages","results"];
 const SBH={apikey:SB_KEY,"Content-Type":"application/json"};
 async function authCall(body,grant){const r=await fetch(SB_URL+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:SBH,body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
 async function refreshTok(){try{const j=await authCall({refresh_token:REFRESH},"refresh_token");TOKEN=j.access_token;REFRESH=j.refresh_token;return true}catch(e){return false}}
@@ -526,6 +566,7 @@ function show(p){
   if(p==="core")renderAny("core","coreBox","Core Committee");
   if(p==="sub")renderAny("sub","subBox","Sub-Committee");
   if(p==="members")render("members","memBox","Members");
+  if(p==="results")renderResults("resultsBox","Result Board");
   try{history.replaceState(null,"","#"+p)}catch(e){}
 }
 document.getElementById("nav").addEventListener("click",e=>{const a=e.target.closest("a");if(a)show(a.dataset.p)});
@@ -829,6 +870,102 @@ function renderMessage(boxId,title){
     if(admin){renderMessage(boxId,title);return}
     box.querySelector("#mtext").value="";e.style.color="#0f6b5c";e.textContent="Message sent to the admin.";
   };
+}
+
+
+/* ================= RESULTS BOARD =================
+   Each record stores one programme result:
+   {programme, points, hub, club, student, createdAt}
+   Rankings are calculated automatically from these records.
+*/
+let resultEdit=null;
+function renderResults(boxId,title){
+  const box=document.getElementById(boxId);
+  if(!role){loginView("results",box,title);return}
+  const admin=role==="ADMIN";
+  const entries=store.get("results");
+  const hubs=getHubs();
+  const addPoints=(map,key,points)=>{map[key]=(map[key]||0)+(Number(points)||0)};
+  const hubTotals={};
+  hubs.forEach(h=>hubTotals[h]=0);
+  const studentTotals={},clubTotals={};
+  entries.forEach(r=>{
+    const pts=Number(r.points)||0;
+    if(r.hub) addPoints(hubTotals,r.hub,pts);
+    const student=String(r.student||"").trim();
+    if(student){
+      const sk=student.toLowerCase();
+      if(!studentTotals[sk])studentTotals[sk]={name:student,points:0,hubs:new Set()};
+      studentTotals[sk].points+=pts;
+      if(r.hub)studentTotals[sk].hubs.add(r.hub);
+    }
+    const club=String(r.club||"").trim();
+    if(club)addPoints(clubTotals,club,pts);
+  });
+  const topStudents=Object.values(studentTotals).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name)).slice(0,3);
+  const rankedHubs=hubs.map(name=>({name,points:hubTotals[name]||0})).sort((a,b)=>b.points-a.points);
+  const rankedClubs=Object.entries(clubTotals).map(([name,points])=>({name,points})).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
+  const medals=["🥇","🥈","🥉"];
+  const studentCards=topStudents.length?topStudents.map((s,i)=>`<div class="student-rank ${i===0?"first":""}"><span class="medal">${medals[i]}</span><div class="rank-number">RANK ${i+1}</div><h3>${esc(s.name)}</h3><p>${esc([...s.hubs].join(", ")||"—")}</p><strong>${s.points} pts</strong></div>`).join(""):`<p>No student results have been added yet.</p>`;
+  const hubClasses=["first","second","third","fourth"];
+  const hubEmojis=["🏆","🥈","🥉","4️⃣"];
+  const hubCards=rankedHubs.slice(0,4).map((h,i)=>`<div class="hub-rank ${hubClasses[i]}"><span class="cup">${hubEmojis[i]}</span><div class="rank-number">RANK ${i+1}</div><h3>${esc(h.name)}</h3><strong>${h.points} pts</strong></div>`).join("");
+  const clubCards=rankedClubs.length?rankedClubs.map((c,i)=>`<div class="club-rank"><span><b>${i+1}. ${esc(c.name)}</b></span><strong>${c.points} pts</strong></div>`).join(""):`<p>No club results yet.</p>`;
+  const form=admin?`<div class="result-form">
+    <h3>${resultEdit===null?"Add Programme Result":"Edit Programme Result"}</h3>
+    <div class="form">
+      <input id="rp-programme" placeholder="Programme name" aria-label="Programme name">
+      <input id="rp-student" placeholder="Student name" aria-label="Student name">
+      <select id="rp-hub" aria-label="Hub">${hubs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join("")}</select>
+      <input id="rp-club" list="rp-clubs" placeholder="Club name" aria-label="Club name">
+      <datalist id="rp-clubs">${[...new Set(store.get("sub2").filter(x=>isClubRole(x.pos)).map(x=>x.club).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+      <input id="rp-points" type="number" min="0" step="1" placeholder="Points" aria-label="Points">
+      <button id="rp-save" type="button">${resultEdit===null?"Add Result":"Save Changes"}</button>
+      ${resultEdit!==null?'<button class="alt" id="rp-cancel" type="button">Cancel</button>':""}
+    </div><div class="err" id="rp-error"></div>
+  </div>`:"";
+  const rows=entries.map((r,i)=>({...r,i})).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+  const table=rows.length?`<div class="wrap"><table class="result-table"><thead><tr><th>Programme</th><th>Student</th><th>Hub</th><th>Club</th><th>Points</th>${admin?"<th>Admin</th>":""}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.programme)}</td><td>${esc(r.student)}</td><td>${esc(r.hub)}</td><td>${esc(r.club||"—")}</td><td class="result-points">${Number(r.points)||0}</td>${admin?`<td><div class="act"><button class="edit" data-result-edit="${r.i}" type="button">Edit</button><button class="del" data-result-delete="${r.i}" type="button">Remove</button></div></td>`:""}</tr>`).join("")}</tbody></table></div>`:`<p>No programme results have been published yet.</p>`;
+  box.innerHTML=`<div class="top"><h2>${title}</h2><div><span class="tag">${admin?"Admin":"Member"}</span> <button class="alt" id="out-results">Sign out</button> <button class="alt" id="refresh-results">Refresh</button></div></div>
+    <p class="result-intro">Official points board • Rankings are calculated automatically from programme results.</p>
+    ${admin?form:""}
+    <section class="result-section"><h3>🏅 Best 3 Students</h3><div class="podium">${studentCards}</div></section>
+    <section class="result-section"><h3>🏆 Hub Championship</h3><div class="hub-podium">${hubCards||"<p>No hubs available.</p>"}</div></section>
+    <section class="result-section"><h3>Club Rankings</h3><div class="club-rank-list">${clubCards}</div></section>
+    <section class="result-section"><h3>Programme-wise Results</h3>${table}</section>`;
+  box.querySelector("#out-results").onclick=()=>{signOutClear();renderResults(boxId,title)};
+  box.querySelector("#refresh-results").onclick=()=>syncCloud();
+  if(!admin)return;
+  if(resultEdit!==null&&entries[resultEdit]){
+    const r=entries[resultEdit];
+    box.querySelector("#rp-programme").value=r.programme||"";
+    box.querySelector("#rp-student").value=r.student||"";
+    box.querySelector("#rp-hub").value=r.hub||hubs[0]||"";
+    box.querySelector("#rp-club").value=r.club||"";
+    box.querySelector("#rp-points").value=Number(r.points)||0;
+  }
+  const cancel=box.querySelector("#rp-cancel");
+  if(cancel)cancel.onclick=()=>{resultEdit=null;renderResults(boxId,title)};
+  box.querySelector("#rp-save").onclick=()=>{
+    const programme=box.querySelector("#rp-programme").value.trim();
+    const student=box.querySelector("#rp-student").value.trim();
+    const hub=box.querySelector("#rp-hub").value;
+    const club=box.querySelector("#rp-club").value.trim();
+    const points=Number(box.querySelector("#rp-points").value);
+    const err=box.querySelector("#rp-error");
+    if(!programme||!student||!hub||box.querySelector("#rp-points").value===""||!Number.isFinite(points)||points<0){
+      err.textContent="Enter programme, student, hub and a valid non-negative points value.";return;
+    }
+    const list=store.get("results");
+    const record={programme,student,hub,club,points,createdAt:resultEdit===null?Date.now():(list[resultEdit]?.createdAt||Date.now())};
+    if(resultEdit===null)list.push(record);else list[resultEdit]=record;
+    if(store.set("results",list)){resultEdit=null;renderResults(boxId,title)}
+  };
+  box.querySelectorAll("[data-result-edit]").forEach(b=>b.onclick=()=>{resultEdit=Number(b.dataset.resultEdit);renderResults(boxId,title)});
+  box.querySelectorAll("[data-result-delete]").forEach(b=>tapConfirm(b,()=>{
+    const list=store.get("results");list.splice(Number(b.dataset.resultDelete),1);
+    store.set("results",list);resultEdit=null;renderResults(boxId,title);
+  }));
 }
 
 function loginView(key,box,title){
